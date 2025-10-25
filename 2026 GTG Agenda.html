@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Sobi MENAT GTG 2026 – Agenda (Interactive + Saveable + Compact Whole Day)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+:root{
+  --sobi-blue:#2D5E77; --sobi-orange:#EB9200;
+  --sobi-green:#4CA1A6; --sobi-yellow:#FCB813;
+  --grid:#9D9C98; --text:#222; --soft:#f7f7f7;
+}
+html,body{margin:0;background:var(--soft);color:var(--text);
+  font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif}
+.wrap{max-width:1440px;margin:24px auto;padding:16px}
+.toolbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.95);
+  backdrop-filter:saturate(1.2) blur(6px);
+  border:1px solid #e7e7e7;border-radius:14px;padding:10px;
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tb-title{font-weight:700;margin-right:8px;color:var(--sobi-blue)}
+.btn{border:1px solid var(--grid);background:#fff;border-radius:10px;
+  padding:8px 10px;cursor:pointer}
+.btn:hover{border-color:var(--sobi-blue);color:var(--sobi-blue)}
+.legend{margin-left:auto;font-size:12px;color:#555;
+  display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;
+  padding:4px 10px;border:1px solid #e5e5e5;background:#fff}
+.chip{width:10px;height:10px;border-radius:3px}
+.chip.gcc{background:color-mix(in srgb,var(--sobi-orange)80%,white)}
+.chip.tr{background:color-mix(in srgb,var(--sobi-green)80%,white)}
+.chip.lena{background:color-mix(in srgb,var(--sobi-yellow)85%,white)}
+.tabs{display:flex;gap:8px;margin:18px 0}
+.tab{border:1px solid #ddd;background:#fff;border-radius:999px;
+  padding:8px 14px;cursor:pointer}
+.tab.active{background:var(--sobi-blue);color:#fff;border-color:var(--sobi-blue)}
+.page{display:none;background:#fff;border:1px solid #e8e8e8;
+  border-radius:18px;overflow:hidden}
+.page.active{display:block}
+.header{color:#fff;padding:18px 20px;
+  background:linear-gradient(90deg,var(--sobi-blue),var(--sobi-orange))}
+.header .title{font-size:18px;font-weight:800}
+.header .meta{opacity:.95;margin-top:4px}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th,td{border:1px solid var(--grid)}
+th{background:color-mix(in srgb,var(--sobi-blue)90%,black 0%);
+  color:#fff;font-weight:700;padding:10px 6px;text-align:center;user-select:none}
+th.editable{outline:2px dashed rgba(255,255,255,.6)}
+th[contenteditable="true"]{background:color-mix(in srgb,var(--sobi-blue)75%,black 0%)}
+.time-col{width:64px;white-space:nowrap;background:#fff;position:sticky;left:0;z-index:1;padding:4px 6px}
+td.session{min-width:130px;min-height:18px;vertical-align:top;padding:4px 6px;background:#fff}
+td.session[coltype="gcc"]{background:color-mix(in srgb,var(--sobi-orange)6%,white)}
+td.session[coltype="tr"]{background:color-mix(in srgb,var(--sobi-green)6%,white)}
+td.session[coltype="lena"]{background:color-mix(in srgb,var(--sobi-yellow)10%,white)}
+td.session.active{outline:2px solid var(--sobi-blue);outline-offset:-2px;
+  box-shadow:inset 0 0 0 2px rgba(45,94,119,.15)}
+.ph{opacity:.55}
+tr.guide20 td{border-top:1px dashed rgba(0,0,0,.35)}
+tr.guide30 td{border-top:1px dashed rgba(0,0,0,.5)}
+tr.guide40 td{border-top:1px dashed rgba(0,0,0,.35)}
+tr.hour td{box-shadow:inset 0 1px 0 rgba(0,0,0,.08)}
+.notes{padding:12px;border-top:1px dashed var(--grid);background:#fafafa}
+.notes label{display:block;font-weight:700;color:var(--sobi-blue);margin-bottom:6px}
+.notes .box{border:1px solid var(--grid);border-radius:10px;padding:10px;min-height:80px;background:#fff}
+
+/* ===== Compact styling (whole day visible) ===== */
+body.compact .toolbar{padding:8px}
+body.compact .tab{padding:6px 10px}
+body.compact .header{padding:10px 12px}
+body.compact th{padding:6px 4px;font-size:12px}
+body.compact .time-col{width:56px;padding:2px 4px;font-size:11px}
+body.compact td.session{min-height:7px;padding:2px 3px;font-size:11px;line-height:1.1}
+body.compact .notes{display:none}
+
+@media print{.toolbar,.tabs{display:none}
+.wrap{max-width:none;margin:0;padding:0}.page{border:none;border-radius:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toolbar">
+    <div class="tb-title">Cell tools (select a cell first):</div>
+    <button class="btn" data-act="plus20">+20 m</button>
+    <button class="btn" data-act="minus20">−20 m</button>
+    <button class="btn" data-act="plus30">+30 m</button>
+    <button class="btn" data-act="minus30">−30 m</button>
+    <button class="btn" data-act="plusTrack">+Track →</button>
+    <button class="btn" data-act="minusTrack">−Track ←</button>
+    <button class="btn" data-act="reset">Reset cell</button>
+
+    <span style="width:8px"></span>
+    <button class="btn" data-act="editOn">Enable header editing</button>
+    <button class="btn" data-act="editOff">Lock headers</button>
+    <button class="btn" data-act="headersPlenary">Set Plenary Session</button>
+    <button class="btn" data-act="headersRestore">Restore headers</button>
+    <button class="btn" data-act="headersDefaults">Reset headers</button>
+
+    <span style="width:8px"></span>
+    <button class="btn" data-act="mergeHeaders">Merge headers</button>
+    <button class="btn" data-act="unmergeHeaders">Unmerge headers</button>
+
+    <span style="width:8px"></span>
+    <button class="btn" id="btnCompact">Compact (08:00–20:00)</button>
+    <button class="btn" id="btnFull">Show Full Day</button>
+
+    <span style="width:8px"></span>
+    <button class="btn" onclick="saveEdits()">💾 Save Edits</button>
+    <button class="btn" onclick="window.print()">📤 Export PDF</button>
+
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <div id="pages"></div>
+</div>
+
+<script>
+/* ===== CONFIG ===== */
+const DAYS=[1,2,3,4], START_H=8, END_H=20;
+const TRACKS=[
+  {label:'GCC 1',type:'gcc'},{label:'GCC 2',type:'gcc'},
+  {label:'GCC 3',type:'gcc'},{label:'GCC 4',type:'gcc'},
+  {label:'Türkiye 1',type:'tr'},{label:'Türkiye 2',type:'tr'},
+  {label:'LENA 1',type:'lena'},{label:'LENA 2',type:'lena'}
+];
+const DEFAULT_LABELS=TRACKS.map(t=>t.label);
+function buildSlots(){const s=[];for(let h=START_H;h<END_H;h++){[0,20,30,40].forEach(m=>s.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`));}s.push(`${String(END_H).padStart(2,'0')}:00`);return s;}
+const SLOTS=buildSlots();
+function timeToMin(t){const[a,b]=t.split(':').map(Number);return a*60+b;}
+function typeByIndex(i){if(i<=3)return'gcc';if(i<=5)return'tr';return'lena';}
+
+/* ===== BUILD DOM ===== */
+const tabsEl=document.getElementById('tabs'), pagesEl=document.getElementById('pages'), legendEl=document.getElementById('legend');
+
+DAYS.forEach((d,i)=>{
+  const tab=document.createElement('button'); tab.className='tab'+(i===0?' active':''); tab.textContent=`Day ${d}`;
+  tab.addEventListener('click',()=>switchDay(i)); tabsEl.appendChild(tab);
+
+  const page=document.createElement('div'); page.className='page'+(i===0?' active':''); page.dataset.day=d;
+  const header=document.createElement('div'); header.className='header';
+  header.innerHTML=`<div class="title">Sobi MENAT Get Together Meeting 2026</div><div class="meta">Cape Town | 9–12 February 2026 | Day ${d}</div>`;
+  page.appendChild(header);
+
+  const table=document.createElement('table');
+  const thead=document.createElement('thead'); thead.dataset.labels=JSON.stringify(DEFAULT_LABELS);
+  const trh=document.createElement('tr');
+  const thTime=document.createElement('th'); thTime.className='time-col'; thTime.textContent='Time'; trh.appendChild(thTime);
+
+  TRACKS.forEach(trk=>{
+    const th=document.createElement('th');
+    th.textContent=trk.label; th.dataset.type=trk.type;
+    th.addEventListener('dblclick',()=>makeHeaderEditable(th));
+    th.addEventListener('blur',()=>finishHeaderEdit(th));
+    th.addEventListener('keydown',e=>{ if(e.key==='Enter'){e.preventDefault(); th.blur(); }});
+    trh.appendChild(th);
+  });
+  thead.appendChild(trh); table.appendChild(thead);
+
+  const tbody=document.createElement('tbody');
+  for(let r=0;r<SLOTS.length;r++){
+    const tr=document.createElement('tr');
+    const [hh,mm]=SLOTS[r].split(':').map(Number);
+    if(mm===0) tr.classList.add('hour');
+    if(mm===20) tr.classList.add('guide20'); if(mm===30) tr.classList.add('guide30'); if(mm===40) tr.classList.add('guide40');
+    const tdTime=document.createElement('td'); tdTime.className='time-col'; tdTime.textContent=SLOTS[r]; tr.appendChild(tdTime);
+
+    TRACKS.forEach((trk,c)=>{
+      const td=document.createElement('td'); td.className='session'; td.setAttribute('coltype',trk.type);
+      td.dataset.row=r; td.dataset.col=c; td.dataset.day=d; td.contentEditable=true;
+      td.innerHTML='<div class="ph">Topic / Speaker / Location</div>';
+      td.addEventListener('click',()=>setActive(td)); td.addEventListener('focus',()=>setActive(td));
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  page.appendChild(table);
+
+  const notes=document.createElement('div'); notes.className='notes';
+  notes.innerHTML='<label>Daily Notes / Highlights</label><div class="box" contenteditable="true">Add notes here…</div>';
+  page.appendChild(notes);
+
+  pagesEl.appendChild(page);
+});
+
+/* ===== STATE + LEGEND ===== */
+let activeCell=null, headersEditable=false;
+function setActive(td){ document.querySelectorAll('td.session.active').forEach(e=>e.classList.remove('active')); activeCell=td; td.classList.add('active'); }
+function getActivePage(){ return document.querySelector('.page.active'); }
+function getActiveThead(){ return getActivePage().querySelector('thead'); }
+function pill(label,type){ const s=document.createElement('span'); s.className='pill'; s.innerHTML=`<span class="chip ${type}"></span><span>${label}</span>`; return s; }
+function updateLegend(){ const thd=getActiveThead(); legendEl.innerHTML=''; const merged=thd.querySelector('.merged-all'); if(merged){ legendEl.appendChild(pill(merged.textContent.trim()||'Plenary Session','gcc')); return; } [...thd.querySelectorAll('tr th:not(.time-col):not(.merged-all)')].forEach((th,i)=> legendEl.appendChild(pill(th.textContent.trim(), th.dataset.type||typeByIndex(i)))); }
+function switchDay(i){ [...document.querySelectorAll('.tab')].forEach((t,x)=>t.classList.toggle('active',x===i)); [...document.querySelectorAll('.page')].forEach((p,x)=>p.classList.toggle('active',x===i)); makeHeadersEditable(false); updateLegend(); }
+
+/* ===== HEADER EDIT ===== */
+function makeHeadersEditable(on){ const thd=getActiveThead(); const merged=thd.querySelector('.merged-all'); const ths=merged?[]:[...thd.querySelectorAll('tr th:not(.time-col)')]; ths.forEach(th=>{ th.contentEditable=on?'plaintext-only':'false'; th.classList.toggle('editable',!!on); }); headersEditable=on; }
+function makeHeaderEditable(th){ if(!headersEditable) return; th.contentEditable='plaintext-only'; th.focus(); }
+function finishHeaderEdit(th){ if(!headersEditable) return; persistEditedHeaders(); updateLegend(); }
+function persistEditedHeaders(){ const thd=getActiveThead(); if(thd.querySelector('.merged-all')) return; const ths=[...thd.querySelectorAll('tr th:not(.time-col)')]; thd.dataset.labels=JSON.stringify(ths.map(t=>t.textContent.trim())); }
+function setHeadersPlenary(){ const thd=getActiveThead(); const m=thd.querySelector('.merged-all'); if(m){ m.textContent='Plenary Session'; updateLegend(); return; } thd.querySelectorAll('tr th:not(.time-col)').forEach(th=>th.textContent='Plenary Session'); persistEditedHeaders(); updateLegend(); }
+function restoreHeaders(){ const thd=getActiveThead(); const m=thd.querySelector('.merged-all'); if(m){ m.textContent='Plenary Session'; updateLegend(); return; } const labels=JSON.parse(thd.dataset.labels||JSON.stringify(DEFAULT_LABELS)); [...thd.querySelectorAll('tr th:not(.time-col)')].forEach((th,i)=> th.textContent=labels[i]||th.textContent); updateLegend(); }
+function resetToDefaults(){ const thd=getActiveThead(); const m=thd.querySelector('.merged-all'); if(m) unmergeHeaders(); [...thd.querySelectorAll('tr th:not(.time-col)')].forEach((th,i)=> th.textContent=DEFAULT_LABELS[i]); thd.dataset.labels=JSON.stringify(DEFAULT_LABELS); updateLegend(); }
+function mergeHeaders(){ const thd=getActiveThead(); const tr=thd.querySelector('tr'); if(tr.querySelector('.merged-all')) return; persistEditedHeaders(); [...tr.children].slice(1).forEach(th=>tr.removeChild(th)); const m=document.createElement('th'); m.className='merged-all'; m.colSpan=8; m.textContent='Plenary Session'; tr.appendChild(m); makeHeadersEditable(false); updateLegend(); }
+function unmergeHeaders(){ const thd=getActiveThead(); const tr=thd.querySelector('tr'); const m=tr.querySelector('.merged-all'); if(!m) return; tr.removeChild(m); const labels=JSON.parse(thd.dataset.labels||JSON.stringify(DEFAULT_LABELS)); for(let i=0;i<8;i++){ const th=document.createElement('th'); th.textContent=labels[i]||DEFAULT_LABELS[i]; th.dataset.type=typeByIndex(i); th.addEventListener('dblclick',()=>makeHeaderEditable(th)); th.addEventListener('blur',()=>finishHeaderEdit(th)); tr.appendChild(th); } updateLegend(); }
+
+/* ===== TIME & TRACK LOGIC ===== */
+const ROW_MINUTES = SLOTS.map((t,i)=> i===SLOTS.length-1 ? 0 : timeToMin(SLOTS[i+1]) - timeToMin(t));
+function getCell(day,row,col){
+  const page=[...document.querySelectorAll('.page')].find(p=>+p.dataset.day===day);
+  if(!page) return null;
+  const tr=page.querySelector('tbody').rows[row]; if(!tr) return null;
+  let cIndex=0;
+  for(const td of [...tr.cells].slice(1)){ const span=parseInt(td.getAttribute('colspan')||'1',10);
+    if(cIndex===col) return td; cIndex+=span; if(cIndex>col) return td;
+  } return null;
+}
+/* precise insertion helper to avoid extra cells */
+function insertCellAtColumn(tr, newTd, targetColIndex){
+  let cIndex=0;
+  for(const td of [...tr.cells]){
+    if(td.classList.contains('time-col')) continue;
+    const span=parseInt(td.getAttribute('colspan')||'1',10);
+    if(cIndex >= targetColIndex){ tr.insertBefore(newTd, td); return; }
+    cIndex += span;
+  }
+  tr.appendChild(newTd); // fallback
+}
+function growByMinutes(m){
+  if(!activeCell) return;
+  const d=+activeCell.dataset.day, b=+activeCell.dataset.row, c=+activeCell.dataset.col;
+  let cur=parseInt(activeCell.rowSpan||1), add=0, r=b+cur-1;
+  while(add<m && r<SLOTS.length-1){ const v=getCell(d,r+1,c); if(v && v!==activeCell) v.remove(); add+=ROW_MINUTES[r]; cur++; r++; }
+  activeCell.rowSpan=cur;
+}
+function shrinkByMinutes(m){
+  if(!activeCell) return;
+  const d=+activeCell.dataset.day, b=+activeCell.dataset.row, c=+activeCell.dataset.col;
+  let cur=parseInt(activeCell.rowSpan||1); if(cur<=1) return;
+  let rem=0;
+  while(rem<m && cur>1){
+    const f=b+cur-1; rem+=ROW_MINUTES[f-1]; cur--;
+    const page=[...document.querySelectorAll('.page')].find(p=>+p.dataset.day===d);
+    const tr=page.querySelector('tbody').rows[f];
+    const td=document.createElement('td');
+    td.className='session'; td.setAttribute('coltype',activeCell.getAttribute('coltype'));
+    td.contentEditable=true; td.dataset.row=f; td.dataset.col=c; td.dataset.day=d;
+    td.innerHTML='<div class="ph">Topic / Speaker / Location</div>';
+    td.addEventListener('click',()=>setActive(td)); td.addEventListener('focus',()=>setActive(td));
+    insertCellAtColumn(tr, td, c);
+  }
+  activeCell.rowSpan=cur;
+}
+function plusTrack(){
+  if(!activeCell) return;
+  const d=+activeCell.dataset.day, r=+activeCell.dataset.row, c=+activeCell.dataset.col;
+  let cs=parseInt(activeCell.colSpan||1); if(c+cs>=8) return;
+  const rs=parseInt(activeCell.rowSpan||1);
+  for(let i=0;i<rs;i++){ const v=getCell(d,r+i,c+cs); if(v) v.remove(); }
+  activeCell.colSpan=cs+1;
+}
+function minusTrack(){
+  if(!activeCell) return;
+  const d=+activeCell.dataset.day, r=+activeCell.dataset.row, c=+activeCell.dataset.col;
+  let cs=parseInt(activeCell.colSpan||1); if(cs<=1) return;
+  const rs=parseInt(activeCell.rowSpan||1);
+  for(let i=0;i<rs;i++){
+    const page=[...document.querySelectorAll('.page')].find(p=>+p.dataset.day===d);
+    const tr=page.querySelector('tbody').rows[r+i];
+    const td=document.createElement('td');
+    td.className='session'; td.setAttribute('coltype',activeCell.getAttribute('coltype'));
+    td.contentEditable=true; td.dataset.row=r+i; td.dataset.col=c+cs-1; td.dataset.day=d;
+    td.innerHTML='<div class="ph">Topic / Speaker / Location</div>';
+    td.addEventListener('click',()=>setActive(td)); td.addEventListener('focus',()=>setActive(td));
+    insertCellAtColumn(tr, td, c+cs-1);
+  }
+  activeCell.colSpan=cs-1;
+}
+
+/* ===== TOOLBAR WIRES ===== */
+document.querySelectorAll('.toolbar .btn[data-act]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const a=btn.dataset.act;
+    // actions that don't require a selected cell:
+    if(['editOn','editOff','headersPlenary','headersRestore','headersDefaults','mergeHeaders','unmergeHeaders'].includes(a)){
+      if(a==='editOn') makeHeadersEditable(true);
+      if(a==='editOff') makeHeadersEditable(false);
+      if(a==='headersPlenary') setHeadersPlenary();
+      if(a==='headersRestore') restoreHeaders();
+      if(a==='headersDefaults') resetToDefaults();
+      if(a==='mergeHeaders') mergeHeaders();
+      if(a==='unmergeHeaders') unmergeHeaders();
+      return;
+    }
+    // actions below need a selected cell
+    if(!activeCell){ alert('Select a session cell first.'); return; }
+    if(a==='plus20')  growByMinutes(20);
+    if(a==='minus20') shrinkByMinutes(20);
+    if(a==='plus30')  growByMinutes(30);
+    if(a==='minus30') shrinkByMinutes(30);
+    if(a==='plusTrack') plusTrack();
+    if(a==='minusTrack') minusTrack();
+    if(a==='reset'){
+      activeCell.removeAttribute('rowspan'); activeCell.removeAttribute('colspan');
+      activeCell.innerHTML='<div class="ph">Topic / Speaker / Location</div>'; activeCell.classList.add('active');
+    }
+  });
+});
+
+/* ===== COMPACT TOGGLE (whole day, styling only) ===== */
+document.getElementById('btnCompact').addEventListener('click', ()=>{
+  document.body.classList.add('compact');
+  window.scrollTo({top:0, behavior:'instant'});
+});
+document.getElementById('btnFull').addEventListener('click', ()=>{
+  document.body.classList.remove('compact');
+});
+
+/* ===== SAVE ===== */
+function saveEdits(){
+  const html=document.documentElement.outerHTML;
+  const blob=new Blob([html],{type:"text/html"});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download="Sobi_MENAT_GTG2026_Edited.html"; document.body.appendChild(a);
+  a.click(); a.remove(); URL.revokeObjectURL(a.href);
+}
+
+/* init */
+updateLegend();
+/* default to compact whole day */
+document.body.classList.add('compact');
+</script>
+</body>
+</html>
